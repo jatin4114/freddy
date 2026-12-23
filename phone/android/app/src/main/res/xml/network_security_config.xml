@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain ws:// is allowed so the Remote screen can reach Freddy's camera socket on the home Wi-Fi. Android cannot
+     list IP ranges here, so the app itself only opens ws:// to private addresses (lib/remote.dart, socketUrls);
+     everything else it talks to (Supabase) is HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

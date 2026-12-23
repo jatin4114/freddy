@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Freddy alarm</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icons/teddy.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/teddy-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: "Segoe UI", system-ui, sans-serif;
+         background: radial-gradient(circle at 50% 0%, #3b2a12 0%, #14110d 60%); color: #f5efe6; }
+  main { width: min(520px, 94vw); text-align: center; padding: 24px 0; }
+  .clock { font-size: 72px; font-weight: 600; letter-spacing: -2px; line-height: 1; }
+  .hello { font-size: 20px; margin: 10px 0 18px; color: #f1c983; }
+  .song { font-size: 14px; color: #b9ae9f; min-height: 20px; margin-bottom: 14px; }
+  .buttons { display: flex; gap: 12px; margin-top: 18px; }
+  button { flex: 1; font: inherit; font-size: 18px; font-weight: 600; padding: 16px; border-radius: 12px; border: 0; cursor: pointer; }
+  #stop { background: #f1c983; color: #1d160c; }
+  #snooze { background: #2c261e; color: #f5efe6; border: 1px solid #4a4034; }
+  .note { font-size: 12px; color: #8a8072; margin-top: 12px; }
+  .done .clock { color: #9fd8a8; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="clock" id="clock">--:--</div>
+  <div class="hello" id="hello">Good morning!</div>
+  <div class="song" id="song">Finding a song…</div>
+  <audio id="fallback" loop></audio>
+  <div class="buttons">
+    <button id="snooze">Snooze</button>
+    <button id="stop">Stop</button>
+  </div>
+  <div class="note" id="note"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const api = (method, path, body) => fetch(path, {method, headers: {"Content-Type": "application/json", "X-Freddy": "1"},
+  body: body ? JSON.stringify(body) : undefined}).then(r => r.json());
+let info = {}, started = Date.now(), finished = false, fileName = "", fileReported = false, ytTitle = "";
+const audio = $("fallback");
+
+function tickClock() {
+  const d = new Date();
+  $("clock").textContent = d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+}
+setInterval(tickClock, 1000); tickClock();
+
+// Volume: Windows does the gentle rise for everything (Alarm → "Volume rises over"), so this page plays at full.
+// The local song is only the backup: YouTube was preloaded before the alarm and gets `info.grace` seconds
+// (10 s preloaded, 30 s if not) to start. After that, or at once if YouTube failed, the local song plays, and it
+// also fills a gap of more than 15 s later on (a long ad between songs). It stops as soon as YouTube plays.
+let ytEver = false, notPlayingSince = Date.now();
+function playFile(why) {
+  if (finished || !audio.paused) return;
+  if (!audio.src) {
+    audio.src = info.fallback || "/chime.wav";
+    fileName = decodeURIComponent(audio.src.split("/").pop());
+  }
+  audio.volume = 1;
+  audio.play().catch(() => { $("note").textContent = "Click anywhere to play: the browser blocked sound."; });
+  $("song").textContent = "Playing: " + fileName + (why ? " (" + why + ")" : "");
+  if (!fileReported) { fileReported = true; api("POST", "/api/alarm/playing", {source: "file", ref: fileName, title: fileName}); }
+}
+document.body.addEventListener("click", () => { if (!finished && audio.src && audio.paused && ytTitle === "") audio.play(); });
+
+function onYouTube(yt) {
+  if (!info.youtube) return;
+  if (yt && yt.status === "playing") {
+    if (!audio.paused) audio.pause();
+    ytEver = true; notPlayingSince = null;
+    ytTitle = yt.title || "a song";
+    $("song").textContent = "Playing on YouTube: " + ytTitle;
+    return;
+  }
+  ytTitle = "";
+  if (notPlayingSince === null) notPlayingSince = Date.now();
+  if (!audio.paused) return;                                 // the backup song is already on
+  const failed = !yt || yt.status === "failed";
+  const wait = failed ? 0 : (ytEver ? 15 : (info.grace || 30));
+  if ((Date.now() - notPlayingSince) / 1000 >= wait)
+    playFile(failed ? "YouTube did not start" : yt.status === "ad" ? "YouTube is showing an ad" : "YouTube is slow");
+  else $("song").textContent = yt.status === "ad" ? "YouTube ad, skipping…" : "Starting YouTube…";
+}
+
+function finish(text) {
+  if (finished) return;
+  finished = true;
+  audio.pause();
+  $("main").classList.add("done");
+  $("hello").textContent = text;
+  $("song").textContent = "";
+  document.querySelector(".buttons").style.display = "none";
+}
+
+$("stop").onclick = async () => {
+  const r = await api("POST", "/api/alarm/stop", {source: "alarm window"});
+  if (r.desk) { $("note").textContent = r.message; return; }      // desk mode: only the camera stops it
+  finish($("stop").dataset.done || "Uth gaye! Have a great day.");
+};
+$("snooze").onclick = () => { finish("Snoozed for " + (info.snooze_min || 10) + " minutes."); api("POST", "/api/alarm/snooze", {source: "alarm window"}); };
+
+setInterval(async () => {
+  try {
+    const s = await api("GET", "/api/alarm/state");
+    if (s.state !== "ringing") return finish(s.state === "snoozed" ? "Snoozed." : "Good morning!");
+    onYouTube(s.yt);
+  } catch (e) { playFile("Freddy not reachable"); }
+}, 1500);
+
+api("GET", "/api/alarm/info").then(i => {
+  info = i;
+  const en = i.language === "english";
+  $("hello").textContent = (i.test ? "Test alarm · " : "Good morning! ") + (en ? "Time to wake up!" : "Uth jao!");
+  if (en) $("stop").dataset.done = "You're up! Have a great day.";
+  if (i.desk_mode) {             // you are at the desk when you can click this, so the camera will stop it anyway
+    $("stop").style.display = "none";
+    $("song").insertAdjacentHTML("afterend", '<div class="note">' + (en ? "Get up and sit at your desk: Freddy stops the alarm when it sees you."
+      : "Utho aur desk pe baitho: Freddy tumhe dekhte hi alarm band kar dega.") + "</div>");
+  }
+  $("note").textContent = i.speaker ? "Playing on " + i.speaker : "";
+  if (!i.youtube) playFile("");                     // no playlist: the local song is the alarm
+}).catch(() => { info = {fallback: "/chime.wav"}; playFile("Freddy not reachable"); });
+</script>
+</body>
+</html>

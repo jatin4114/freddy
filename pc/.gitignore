@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets and personal data: never commit
+data/
+config.json
+coach/profile.md
+coach/page-slug.txt
+
+# Large or generated
+models/*.onnx
+songs/*.mp3
+*.log
+
+# Old copy: its config has the ntfy topic
+backup-stage1/config.json
+backup-stage1/data/
+coach/page/

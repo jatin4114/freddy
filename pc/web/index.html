@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Freddy</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icons/teddy.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/teddy-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Theme before first paint: "auto" follows Windows, or the light / dark the toggle saved.
+  (function () {
+    const pref = localStorage.getItem("freddy_theme") || "auto";
+    const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.dataset.pref = pref;
+    document.documentElement.dataset.style = localStorage.getItem("freddy_style") || "glass";
+  })();
+</script>
+<style>
+  /* ================= Liquid glass: translucent layers over slow colour light ================= */
+  :root, [data-theme=dark] {
+    color-scheme: dark;
+    --bg: #070a12;
+    --orb1: #3b5bff; --orb2: #00b8a3; --orb3: #ff7a59; --orb4: #a855f7; --orb-op: .42;
+    --glass: rgba(255,255,255,.055); --glass-2: rgba(255,255,255,.085); --glass-strong: rgba(16,20,31,.94);
+    --rim-a: rgba(255,255,255,.42); --rim-b: rgba(255,255,255,.04); --rim-c: rgba(255,255,255,.16);
+    --sheen: rgba(255,255,255,.07); --hi: rgba(255,255,255,.14);
+    --shadow: 0 18px 50px -18px rgba(0,0,0,.65), 0 2px 6px rgba(0,0,0,.25);
+    --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --field: rgba(255,255,255,.06); --field-hover: rgba(255,255,255,.1);
+    --ink: #eef2f8; --ink-2: #b9c3d2; --muted: #8590a3;
+    --accent: #8ab4ff; --accent-2: #b48cff; --accent-ink: #08101f; --accent-soft: rgba(138,180,255,.16);
+    --good: #4fdc9f; --good-soft: rgba(79,220,159,.15); --warn: #ffb35c; --warn-soft: rgba(255,179,92,.15);
+    --bad: #ff6b6b; --bad-soft: rgba(255,107,107,.15);
+    --knob: #ffffff;
+  }
+  [data-theme=light] {
+    color-scheme: light;
+    --bg: #eef2f9;
+    --orb1: #8fc4ff; --orb2: #9ff0da; --orb3: #ffc4a8; --orb4: #d2bcff; --orb-op: .75;
+    --glass: rgba(255,255,255,.52); --glass-2: rgba(255,255,255,.68); --glass-strong: rgba(255,255,255,.95);
+    --rim-a: rgba(255,255,255,.95); --rim-b: rgba(255,255,255,.35); --rim-c: rgba(255,255,255,.8);
+    --sheen: rgba(255,255,255,.55); --hi: rgba(255,255,255,.9);
+    --shadow: 0 18px 44px -20px rgba(31,45,80,.35), 0 2px 6px rgba(31,45,80,.06);
+    --line: rgba(20,32,60,.08); --line-2: rgba(20,32,60,.15);
+    --field: rgba(255,255,255,.62); --field-hover: rgba(255,255,255,.85);
+    --ink: #111a2b; --ink-2: #3b475c; --muted: #6a768b;
+    --accent: #2f6fe4; --accent-2: #7b4dff; --accent-ink: #ffffff; --accent-soft: rgba(47,111,228,.12);
+    --good: #11996a; --good-soft: rgba(17,153,106,.12); --warn: #c8650d; --warn-soft: rgba(200,101,13,.12);
+    --bad: #d63c3c; --bad-soft: rgba(214,60,60,.11);
+    --knob: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+         -webkit-font-smoothing: antialiased; transition: background .4s, color .3s; }
+  a { color: inherit; text-decoration: none; }
+  svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* the light behind the glass */
+  .bg { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+  .bg i { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(90px); opacity: var(--orb-op); animation: drift 38s ease-in-out infinite alternate; }
+  .bg i:nth-child(1) { background: var(--orb1); left: -12vmax; top: -14vmax; }
+  .bg i:nth-child(2) { background: var(--orb2); right: -16vmax; top: 8vmax; animation-duration: 46s; animation-delay: -12s; }
+  .bg i:nth-child(3) { background: var(--orb3); left: 22vmax; bottom: -22vmax; animation-duration: 52s; animation-delay: -20s; }
+  .bg i:nth-child(4) { background: var(--orb4); right: 14vmax; bottom: -10vmax; width: 30vmax; height: 30vmax; animation-duration: 42s; animation-delay: -6s; }
+  .bg::after { content: ""; position: absolute; inset: 0; opacity: .035; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  @keyframes drift { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(6vmax,4vmax) scale(1.08); } 100% { transform: translate(-4vmax,7vmax) scale(.95); } }
+  @media (prefers-reduced-motion: reduce) { .bg i { animation: none; } }
+
+  /* the glass itself: blur + saturation, a light rim that is brighter top-left, and a soft sheen on top */
+  .glass { position: relative; background: var(--glass); border-radius: 22px; box-shadow: var(--shadow), inset 0 1px 0 var(--hi);
+           -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); isolation: isolate; }
+  .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+    background: linear-gradient(140deg, var(--rim-a), var(--rim-b) 38%, var(--rim-b) 62%, var(--rim-c));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+    background: linear-gradient(180deg, var(--sheen), transparent 42%); }
+
+  /* ---- shell ---- */
+  .shell { position: relative; z-index: 1; display: grid; grid-template-columns: 248px 1fr; min-height: 100%; }
+  aside { position: sticky; top: 14px; margin: 14px 0 14px 14px; height: calc(100vh - 28px); padding: 18px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 2px 10px 18px; }
+  .logo { width: 38px; height: 38px; flex: none; display: block; filter: drop-shadow(0 6px 14px rgba(70,140,255,.35)); }
+  .brand b { font-size: 17px; letter-spacing: .2px; display: block; }
+  .brand small { color: var(--muted); font-size: 12px; }
+  nav a { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 14px; color: var(--ink-2); font-weight: 550; transition: background .2s, color .2s; }
+  nav a:hover { background: var(--glass-2); color: var(--ink); }
+  nav a.active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+  nav .sep { height: 1px; background: var(--line); margin: 9px 10px; }
+  .aside-foot { margin-top: auto; padding: 10px; color: var(--muted); font-size: 12px; }
+  .content { min-width: 0; }
+  .topbar { position: sticky; top: 14px; z-index: 20; display: flex; align-items: center; gap: 10px; margin: 14px 14px 0; padding: 10px 12px 10px 22px; border-radius: 20px; flex-wrap: wrap; }
+  .topbar h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.2px; }
+  .topbar .grow { flex: 1; }
+  .page { display: none; padding: 22px 28px 60px 30px; }
+  .page.show { display: block; animation: rise .35s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .page-head { margin: 0 0 16px 4px; color: var(--muted); }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(12, 1fr); align-items: start; }
+  .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; }
+  .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+
+  /* ---- cards ---- */
+  .card > header { display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; }
+  .card > header h2 { margin: 0; font-size: 14.5px; font-weight: 650; }
+  .card > header .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--accent);
+    background: linear-gradient(140deg, var(--accent-soft), transparent); box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line); }
+  .card > header .sub { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+  .card > .body { padding: 4px 20px 16px; }
+  .card > footer { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+  .card > footer:empty { display: none; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+
+  /* ---- stats ---- */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 18px; }
+  .stat { padding: 16px 20px; }
+  .stat .k { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; font-weight: 550; }
+  .stat .v { font-size: 24px; font-weight: 650; margin-top: 6px; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat .s { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---- fields ---- */
+  .field { display: grid; grid-template-columns: 158px 1fr; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .field:first-child { border-top: 0; }
+  .field > label { color: var(--ink-2); font-weight: 550; }
+  .field .ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .field .fhint { grid-column: 2; color: var(--muted); font-size: 12px; }
+  .field.hidden { display: none; }
+  .field.saved .ctl { animation: savedglow 1.1s ease; border-radius: 12px; }
+  @keyframes savedglow { 0% { box-shadow: 0 0 0 0 var(--good-soft); } 30% { box-shadow: 0 0 0 6px var(--good-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  input[type=text], input[type=email], input[type=time], input[type=number], input[type=search], select {
+    font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line-2); border-radius: 12px; padding: 7px 11px; outline: none;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.08); transition: background .15s, border-color .15s, box-shadow .15s; }
+  input:hover, select:hover { background: var(--field-hover); }
+  input[type=text], input[type=email], input[type=search] { flex: 1; min-width: 140px; }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  select option, select optgroup { background: var(--bg); color: var(--ink); }
+  input.num { width: 78px; }
+  select { max-width: 100%; min-width: 0; }
+  input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .unit { color: var(--muted); font-size: 12.5px; }
+
+  /* liquid range: a glass groove filled with the accent up to the knob */
+  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 120px; height: 8px; border-radius: 8px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg, var(--accent) 0 var(--p, 50%), var(--field) var(--p, 50%)); box-shadow: inset 0 1px 2px rgba(0,0,0,.18), inset 0 0 0 1px var(--line); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--knob);
+    box-shadow: 0 2px 8px rgba(0,0,0,.3), inset 0 -2px 4px rgba(0,0,0,.08); transition: transform .15s; }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.18, 1.05); }
+  input[type=range].temp { background: linear-gradient(90deg, #ffb46b, #fff3e0, #cfe0ff); }
+  output.val { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12.5px; }
+
+  /* buttons: glass pills; primary is a lit accent drop */
+  button { font: inherit; font-weight: 600; color: var(--ink); background: var(--glass-2); border: 0; border-radius: 999px; padding: 8px 15px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line-2), 0 2px 8px rgba(0,0,0,.08);
+    transition: transform .12s, background .2s, box-shadow .2s; }
+  button:hover { background: var(--field-hover); }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .5; cursor: default; transform: none; }
+  button.primary { color: var(--accent-ink); background: linear-gradient(140deg, var(--accent), var(--accent-2));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+  button.primary:hover { filter: brightness(1.07); }
+  button.ghost { background: transparent; box-shadow: none; color: var(--ink-2); }
+  button.danger { color: var(--bad); }
+  button.sm { padding: 5px 11px; font-size: 12.5px; }
+  button.icon { padding: 8px; }
+  button.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+  /* days */
+  .days { display: flex; gap: 5px; flex-wrap: wrap; }
+  .days label { cursor: pointer; }
+  .days input { display: none; }
+  .days span { display: inline-block; min-width: 40px; text-align: center; padding: 6px 0; border-radius: 12px; color: var(--ink-2); font-weight: 600; font-size: 12.5px;
+    background: var(--field); box-shadow: inset 0 0 0 1px var(--line-2); transition: .15s; }
+  .days input:checked + span { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), inset 0 1px 0 var(--hi); }
+
+  /* liquid switch: the knob stretches while pressed */
+  .switch { position: relative; width: 48px; height: 28px; flex: none; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch span { position: absolute; inset: 0; background: var(--field); border-radius: 28px; cursor: pointer; transition: background .25s;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.22), inset 0 0 0 1px var(--line-2); }
+  .switch span:before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: var(--knob); border-radius: 22px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.3), inset 0 -2px 3px rgba(0,0,0,.06); transition: transform .28s cubic-bezier(.3,1.5,.6,1), width .2s; }
+  .switch input:checked + span { background: linear-gradient(140deg, var(--accent), var(--accent-2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  .switch input:checked + span:before { transform: translateX(20px); }
+  .switch span:active:before { width: 28px; }
+  .switch input:checked + span:active:before { transform: translateX(14px); }
+  .switch input:focus-visible + span { box-shadow: 0 0 0 4px var(--accent-soft); }
+
+  /* ---- chips, lists ---- */
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--glass-2); color: var(--ink-2); white-space: nowrap; box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line); }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .chip.good { background: var(--good-soft); color: var(--good); } .chip.good::before { background: var(--good); box-shadow: 0 0 8px var(--good); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); } .chip.warn::before { background: var(--warn); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); } .chip.bad::before { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  .chip.accent { background: var(--accent-soft); color: var(--accent); } .chip.accent::before { background: var(--accent); }
+  .chip.plain::before { display: none; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .list li:first-child { border-top: 0; }
+  .list .t { flex: 1; min-width: 0; }
+  .list .m { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .empty { color: var(--muted); padding: 6px 0; }
+  .timeline li { align-items: flex-start; }
+  .timeline .kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); min-width: 74px; padding-top: 2px; }
+  .checks li .ok { color: var(--good); font-weight: 700; } .checks li .no { color: var(--bad); font-weight: 700; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; background: var(--field); padding: 3px 8px; border-radius: 8px; user-select: all; box-shadow: inset 0 0 0 1px var(--line); }
+  .muted { color: var(--muted); } .small { font-size: 12.5px; } .warn { color: var(--warn); } .good { color: var(--good); }
+
+  /* quick actions */
+  .actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .act { justify-content: flex-start; padding: 12px 14px; border-radius: 16px; font-weight: 600; text-align: left; }
+  .act svg { color: var(--accent); }
+  .act small { display: block; color: var(--muted); font-weight: 500; font-size: 11.5px; }
+  .act.on { background: var(--accent-soft); }
+  .act.on svg { color: var(--accent); }
+
+  /* tell freddy */
+  .composer { display: flex; gap: 8px; }
+  .composer input { padding: 10px 14px; border-radius: 999px; }
+  .reply { margin-top: 10px; min-height: 20px; color: var(--ink-2); }
+  .reply:not(:empty) { padding: 10px 14px; background: var(--accent-soft); border-radius: 14px; color: var(--ink); }
+
+  /* camera */
+  .cam { position: relative; background: #000; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; box-shadow: inset 0 0 0 1px var(--line); }
+  .cam img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cam .note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #b9c0ca; text-align: center; padding: 20px; }
+
+  /* lights */
+  .bulb { padding: 14px 0; border-top: 1px solid var(--line); }
+  .bulb:first-child { border-top: 0; padding-top: 2px; }
+  .bulb .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .bulb .name { flex: 1; min-width: 140px; border: 0; background: transparent; padding: 2px 0; font: inherit; font-weight: 650; font-size: 15px; color: var(--ink); box-shadow: none; border-radius: 0; }
+  .bulb .name:focus { border-bottom: 1px solid var(--accent); box-shadow: none; }
+  .swatch { width: 26px; height: 26px; border-radius: 9px; flex: none; box-shadow: 0 0 16px -2px currentColor, inset 0 0 0 1px var(--line-2); }
+  .bulb .row { display: grid; grid-template-columns: 84px 1fr 56px; gap: 10px; align-items: center; padding: 5px 0; }
+  .bulb .row.colour { grid-template-columns: 84px auto 1fr; }
+  .bulb .lbl { color: var(--muted); font-size: 12.5px; }
+  .bulb .val { font-size: 12.5px; color: var(--ink-2); text-align: right; }
+  input[type=color] { width: 40px; height: 30px; padding: 0; border: 0; border-radius: 9px; background: none; cursor: pointer; }
+  .presets { display: flex; gap: 5px; flex-wrap: wrap; }
+  .presets button { padding: 4px 10px; font-size: 12px; }
+  .qlight { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .qlight:first-child { border-top: 0; padding-top: 2px; }
+  .qlight .swatch { width: 18px; height: 18px; border-radius: 7px; }
+  .qlight .t { flex: 1; font-weight: 600; }
+  .lightpick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lightpick label { display: inline-flex; gap: 6px; align-items: center; padding: 5px 11px; border-radius: 999px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; font-size: 13px; }
+  .lightpick label:has(input:checked) { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* day */
+  .bars { display: flex; gap: 8px; align-items: flex-end; height: 100px; margin: 6px 0 26px; }
+  .bars div { flex: 1; background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent-2) 45%, transparent)); border-radius: 9px 9px 4px 4px; min-height: 3px; position: relative;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+  .bars span { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11.5px; color: var(--muted); }
+  .bigval { font-size: 28px; font-weight: 650; letter-spacing: -.4px; }
+
+  /* menus, toast */
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 210px; padding: 8px; display: none; z-index: 30; background: var(--glass-strong); }
+  .menu.show { display: block; animation: rise .2s ease; }
+  .menu button { width: 100%; justify-content: flex-start; background: transparent; box-shadow: none; border-radius: 12px; }
+  .menu button:hover { background: var(--glass-2); }
+  .menu .lbl { padding: 6px 12px 4px; font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); padding: 10px 18px; border-radius: 999px; font-weight: 600; opacity: 0;
+    transition: opacity .25s, transform .25s; z-index: 50; background: var(--glass-strong); pointer-events: none; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.bad { color: var(--bad); }
+
+  /* settings page */
+  .settings-tools { display: flex; gap: 10px; align-items: center; margin: 0 0 18px; padding: 10px 12px 10px 16px; border-radius: 18px; }
+  .settings-cols { columns: 2 480px; column-gap: 18px; }
+  .settings-cols .card { break-inside: avoid; margin-bottom: 18px; display: block; }
+  .settings-cols .card.hidden { display: none; }
+  .settings-cols .card > header a { color: var(--accent); font-size: 12px; margin-left: auto; }
+
+  /* ================= Calm: matte, low contrast, no moving light, no blur. Easy on the eyes for long use ================= */
+  [data-style=calm][data-theme=dark] {
+    --bg: #15171b; --glass: #1c1f24; --glass-2: #23272d; --glass-strong: #23272d;
+    --shadow: 0 1px 2px rgba(0,0,0,.25); --hi: transparent;
+    --line: #2a2e35; --line-2: #343942; --field: #191c20; --field-hover: #1f2328;
+    --ink: #d6dae0; --ink-2: #a9b0ba; --muted: #7c838d;
+    --accent: #84b5a8; --accent-2: #84b5a8; --accent-ink: #10201c; --accent-soft: rgba(132,181,168,.13);
+    --good: #8cc59a; --good-soft: rgba(140,197,154,.12); --warn: #d9b07a; --warn-soft: rgba(217,176,122,.12);
+    --bad: #d98a86; --bad-soft: rgba(217,138,134,.12); --knob: #d6dae0;
+  }
+  [data-style=calm][data-theme=light] {
+    --bg: #f3f0e9; --glass: #faf8f3; --glass-2: #f1ede4; --glass-strong: #faf8f3;
+    --shadow: 0 1px 2px rgba(60,50,30,.06); --hi: transparent;
+    --line: #e5e0d5; --line-2: #d9d3c6; --field: #f6f3ec; --field-hover: #fffdf8;
+    --ink: #2f2d29; --ink-2: #57534b; --muted: #85806f;
+    --accent: #3f7468; --accent-2: #3f7468; --accent-ink: #ffffff; --accent-soft: rgba(63,116,104,.1);
+    --good: #3f8a55; --good-soft: rgba(63,138,85,.1); --warn: #a8702c; --warn-soft: rgba(168,112,44,.1);
+    --bad: #b5524c; --bad-soft: rgba(181,82,76,.09); --knob: #ffffff;
+  }
+  [data-style=calm] body { font-size: 14.5px; line-height: 1.55; letter-spacing: .1px; }
+  [data-style=calm] .bg { display: none; }
+  [data-style=calm] .glass { -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 14px; box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+  [data-style=calm] .glass::before, [data-style=calm] .glass::after { display: none; }
+  [data-style=calm] .topbar { border-radius: 14px; }
+  [data-style=calm] .card > header .ico { background: var(--accent-soft); box-shadow: none; border-radius: 9px; }
+  [data-style=calm] button { box-shadow: 0 0 0 1px var(--line-2); border-radius: 10px; }
+  [data-style=calm] button.primary { background: var(--accent); box-shadow: none; }
+  [data-style=calm] button.ghost { box-shadow: none; }
+  [data-style=calm] .menu button { box-shadow: none; }
+  [data-style=calm] button.on, [data-style=calm] nav a.active { box-shadow: none; }
+  [data-style=calm] input, [data-style=calm] select { border-radius: 10px; box-shadow: none; }
+  [data-style=calm] .composer input { border-radius: 10px; }
+  [data-style=calm] .switch input:checked + span { background: var(--accent); box-shadow: none; }
+  [data-style=calm] .switch span:before { box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  [data-style=calm] input[type=range] { box-shadow: inset 0 0 0 1px var(--line); }
+  [data-style=calm] .chip { box-shadow: none; }
+  [data-style=calm] .chip.good::before, [data-style=calm] .chip.bad::before { box-shadow: none; }
+  [data-style=calm] .bars div { background: var(--accent); opacity: .75; box-shadow: none; }
+  [data-style=calm] .logo { filter: none; }
+  [data-style=calm] .swatch { box-shadow: inset 0 0 0 1px var(--line-2); }
+  [data-style=calm] .page.show { animation: none; }
+  [data-style=calm] .days input:checked + span, [data-style=calm] .lightpick label:has(input:checked) { box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* the Look menu */
+  .menu.look { min-width: 280px; }
+  @media (max-width: 900px) { .menu.look { left: auto !important; right: 0; } }
+  .look .seg { display: flex; gap: 4px; padding: 2px 4px 8px; }
+  .look .seg button { flex: 1; justify-content: center; padding: 7px 8px; font-size: 12.5px; }
+  .look .seg button.on { background: var(--accent-soft); color: var(--accent); }
+
+  @media (max-width: 1180px) { .stats { grid-template-columns: repeat(2, 1fr); } .grid > * { grid-column: span 12; } .grid > .span-6 { grid-column: span 6; } }
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; margin: 10px 10px 0; flex-direction: row; flex-wrap: wrap; padding: 10px; gap: 2px; }
+    .brand { padding: 4px 8px; width: 100%; } nav { display: flex; flex-wrap: wrap; gap: 2px; } nav .sep, .aside-foot { display: none; }
+    .topbar { margin: 10px 10px 0; top: 6px; }
+    .menu { right: auto; left: 0; }
+    .grid > * { grid-column: span 12 !important; } .stats { grid-template-columns: 1fr 1fr; }
+    .field { grid-template-columns: 1fr; } .field .fhint { grid-column: 1; } .page { padding: 16px 12px 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i><i></i></div>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2 7M19 4l3 3"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .8-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l2 2H8M10 21h4M3 3l18 18"/></symbol>
+  <symbol id="i-desk" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM18 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-say" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5l4-2M16.5 12h4.5M16.5 15.5l4 2"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="glass">
+    <div class="brand"><div class="logo" title="Teddy, Freddy's logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="38" height="38" aria-hidden="true"><defs><linearGradient id="teddy-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cde9ff"/><stop offset="1" stop-color="#8fc4ff"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#teddy-sky)"/><circle cx="164" cy="170" r="48" fill="#a8693f"/><circle cx="348" cy="170" r="48" fill="#a8693f"/><circle cx="164" cy="170" r="24" fill="#e3b48a"/><circle cx="348" cy="170" r="24" fill="#e3b48a"/><circle cx="256" cy="282" r="134" fill="#b8784a"/><path d="M118 280 C 118 108 394 108 394 280" stroke="#2f3a8f" stroke-width="22" fill="none" stroke-linecap="round"/><rect x="92" y="246" width="54" height="96" rx="24" fill="#ff5a5f"/><rect x="366" y="246" width="54" height="96" rx="24" fill="#ff5a5f"/><ellipse cx="256" cy="326" rx="64" ry="50" fill="#f1d3b0"/><ellipse cx="256" cy="304" rx="21" ry="15" fill="#3b2216"/><path d="M256 318 v 14 M238 336 q 18 14 36 0" stroke="#3b2216" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="204" cy="256" r="12" fill="#3b2216"/><circle cx="308" cy="256" r="12" fill="#3b2216"/><circle cx="208" cy="252" r="3.5" fill="#fff"/><circle cx="312" cy="252" r="3.5" fill="#fff"/></svg></div><div><b id="title">Freddy</b><small>Personal companion</small></div></div>
+    <nav id="nav">
+      <a href="#overview" data-page="overview"><svg class="i"><use href="#i-home"/></svg>Overview</a>
+      <a href="#alarm" data-page="alarm"><svg class="i"><use href="#i-alarm"/></svg>Alarm</a>
+      <a href="#sleep" data-page="sleep"><svg class="i"><use href="#i-moon"/></svg>Sleep</a>
+      <a href="#lights" data-page="lights"><svg class="i"><use href="#i-bulb"/></svg>Lights</a>
+      <a href="#camera" data-page="camera"><svg class="i"><use href="#i-cam"/></svg>Camera</a>
+      <a href="#assistant" data-page="assistant"><svg class="i"><use href="#i-spark"/></svg>Assistant</a>
+      <a href="#day" data-page="day"><svg class="i"><use href="#i-sun"/></svg>Day &amp; desk</a>
+      <div class="sep"></div>
+      <a href="#connections" data-page="connections"><svg class="i"><use href="#i-link"/></svg>Connections</a>
+      <a href="#settings" data-page="settings"><svg class="i"><use href="#i-gear"/></svg>All settings</a>
+    </nav>
+    <div class="aside-foot">Runs on this PC · <span id="foot_brain">…</span></div>
+  </aside>
+
+  <div class="content">
+    <div class="topbar glass">
+      <h1 id="page_title">Overview</h1>
+      <div class="grow"></div>
+      <span class="chip" id="presence_chip">…</span>
+      <span class="chip" id="alarm_chip">…</span>
+      <span class="chip accent" id="quiet_chip" style="display:none"></span>
+      <div class="menu-wrap">
+        <button id="quiet_btn" title="Do not disturb: no greetings, nudges or spoken replies. The alarm still rings."><svg class="i"><use href="#i-bell-off"/></svg><span>Quiet</span></button>
+        <div class="menu glass" id="quiet_menu">
+          <div class="lbl">Do not disturb for</div>
+          <button data-quiet="30">30 minutes</button><button data-quiet="60">1 hour</button>
+          <button data-quiet="120">2 hours</button><button data-quiet="240">4 hours</button>
+          <button data-quiet="0" id="quiet_off">Turn off</button>
+        </div>
+      </div>
+      <button id="sleep_btn" title="Sleep mode now"><svg class="i"><use href="#i-moon"/></svg><span>Sleep</span></button>
+      <div class="menu-wrap">
+        <button class="icon" id="theme_btn" title="Look: style and theme"><svg class="i"><use id="theme_ico" href="#i-auto"/></svg></button>
+        <div class="menu glass look" id="look_menu">
+          <div class="lbl">Style</div>
+          <div class="seg" data-pick="style"><button data-v="glass">Liquid glass</button><button data-v="calm">Calm</button></div>
+          <div class="lbl">Theme</div>
+          <div class="seg" data-pick="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+          <div class="hint" style="padding:0 12px 6px">Calm: matte, softer contrast, no moving light. Easy on the eyes.</div>
+        </div>
+      </div>
+      <span class="muted small" id="clock" style="padding-right:6px"></span>
+    </div>
+
+    <!-- ============================== OVERVIEW ============================== -->
+    <section class="page" data-page="overview">
+      <div class="stats">
+        <div class="glass stat"><div class="k"><svg class="i"><use href="#i-user"/></svg>Presence</div><div class="v" id="ov_presence">…</div><div class="s" id="ov_presence_s"></div></div>
+        <div class="glass stat"><div class="k"><svg class="i"><use href="#i-alarm"/></svg>Next alarm</div><div class="v" id="ov_alarm">…</div><div class="s" id="ov_alarm_s"></div></div>
+        <div class="glass stat"><div class="k"><svg class="i"><use href="#i-speaker"/></svg>Speaker</div><div class="v" id="ov_speaker">…</div><div class="s" id="ov_speaker_s"></div></div>
+        <div class="glass stat"><div class="k"><svg class="i"><use href="#i-sun"/></svg>Weather</div><div class="v" id="ov_weather">…</div><div class="s" id="ov_weather_s"></div></div>
+      </div>
+      <div class="grid">
+        <div class="card glass span-7">
+          <header><span class="ico"><svg class="i"><use href="#i-chat"/></svg></span><h2>Tell Freddy</h2><span class="sub">reminders · alarm · questions</span></header>
+          <div class="body">
+            <div class="composer"><input type="text" id="msg" placeholder="remind me in 20 min to drink water · alarm 6:30 · lights off"><button class="primary" id="send">Send</button><button id="say_btn" title="Freddy says this out loud on the PC"><svg class="i"><use href="#i-say"/></svg>Say it</button></div>
+            <div class="reply" id="reply"></div>
+          </div>
+        </div>
+        <div class="card glass span-5">
+          <header><span class="ico"><svg class="i"><use href="#i-spark"/></svg></span><h2>Quick actions</h2></header>
+          <div class="body"><div class="actions" id="actions">
+            <button class="act" data-act="sleep" id="qa_sleep"><svg class="i"><use href="#i-moon"/></svg><span>Sleep now<small>sleep mode on</small></span></button>
+            <button class="act" data-act="skip" id="qa_skip"><svg class="i"><use href="#i-skip"/></svg><span>Skip next alarm<small id="qa_skip_s">just the next one</small></span></button>
+            <button class="act" data-act="quiet60" id="qa_quiet"><svg class="i"><use href="#i-bell-off"/></svg><span>Quiet for 1 hour<small id="qa_quiet_s">alarm still rings</small></span></button>
+            <button class="act" data-act="test_alarm"><svg class="i"><use href="#i-play"/></svg><span>Test alarm<small>45 seconds</small></span></button>
+          </div></div>
+        </div>
+        <div class="card glass span-7">
+          <header><span class="ico"><svg class="i"><use href="#i-bell"/></svg></span><h2>Reminders</h2><span class="sub" id="ov_rem_count"></span></header>
+          <div class="body"><ul class="list" id="reminders"></ul></div>
+        </div>
+        <div class="card glass span-5">
+          <header><span class="ico"><svg class="i"><use href="#i-bulb"/></svg></span><h2>Lights</h2><a class="sub" href="#lights">All controls →</a></header>
+          <div class="body" id="ov_lights"><div class="empty">Asking the lights…</div></div>
+        </div>
+        <div class="card glass span-5">
+          <header><span class="ico"><svg class="i"><use href="#i-moon"/></svg></span><h2>Tonight</h2><a class="sub" href="#sleep">Sleep settings →</a></header>
+          <div class="body">
+            <div class="field"><label>Sleep mode</label><div class="ctl" id="ov_sleepmode">…</div></div>
+            <div class="field"><label>Bedtime</label><div class="ctl"><b id="ov_bedtime">…</b></div></div>
+            <div class="field"><label>Alarm check</label><div class="ctl" id="ov_check">…</div></div>
+            <div class="field"><label>Desk today</label><div class="ctl" id="ov_desk">…</div></div>
+            <div class="field"><label>Sleep this week</label><div class="ctl small" id="ov_sleep">…</div></div>
+          </div>
+        </div>
+        <div class="card glass span-7">
+          <header><span class="ico"><svg class="i"><use href="#i-list"/></svg></span><h2>Recent activity</h2></header>
+          <div class="body"><ul class="list timeline" id="events"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== ALARM ============================== -->
+    <section class="page" data-page="alarm">
+      <div class="page-head">When it rings, how it sounds, how you stop it, and the light that wakes you.</div>
+      <div class="grid">
+        <div class="span-7" data-group="alarm"></div>
+        <div class="span-5" data-group="sound"></div>
+        <div class="card glass span-7">
+          <header><span class="ico"><svg class="i"><use href="#i-shield"/></svg></span><h2>Bedtime alarm check</h2><span class="sub" id="chk_at"></span></header>
+          <div class="body">
+            <div class="hint" style="margin-bottom:8px">Runs <span id="chk_min"></span> min before bedtime: tries the speaker, lights and YouTube (muted), then tells your phone.</div>
+            <ul class="list checks" id="checks"><li class="empty">Not run yet tonight</li></ul>
+          </div>
+          <footer><button class="primary" id="run_check">Check now</button></footer>
+        </div>
+        <div class="span-5" data-group="wake"></div>
+      </div>
+    </section>
+
+    <!-- ============================== SLEEP ============================== -->
+    <section class="page" data-page="sleep">
+      <div class="page-head">Set your bedtime here: sleep mode starts by itself at that time. The Sleep button starts it now.</div>
+      <div class="grid">
+        <div class="span-7" data-group="night"></div>
+        <div class="card glass span-5">
+          <header><span class="ico"><svg class="i"><use href="#i-moon"/></svg></span><h2>Sleep</h2><span class="sub">Galaxy Watch</span></header>
+          <div class="body">
+            <div class="field"><label>Sleep mode</label><div class="ctl" id="sl_state">…</div></div>
+            <div class="field"><label>Last night</label><div class="ctl" id="sleep_last">…</div></div>
+            <div class="field"><label>This week</label><div class="ctl small" id="sleep_week">…</div></div>
+          </div>
+          <footer><button class="primary" data-act="sleep" id="sl_btn">Sleep now</button><button data-act="test_night">Test good night</button></footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== LIGHTS ============================== -->
+    <section class="page" data-page="lights">
+      <div class="page-head">Every bulb on your Wi-Fi: WiZ directly, Smart Life with its local key. Tick "alarm" for the wake light.</div>
+      <div class="grid">
+        <div class="card glass span-8">
+          <header><span class="ico"><svg class="i"><use href="#i-bulb"/></svg></span><h2>Lights</h2><span class="sub" id="bulbs_note"></span></header>
+          <div class="body" id="bulbs"><div class="empty">Asking the lights…</div></div>
+          <footer><button id="bulbs_all_on">All on</button><button id="bulbs_all_off">All off</button><button id="bulbs_search">Search Wi-Fi for lights</button></footer>
+        </div>
+        <div class="card glass span-4">
+          <header><span class="ico"><svg class="i"><use href="#i-cloud"/></svg></span><h2>Smart Life</h2></header>
+          <div class="body">
+            <div class="small" id="sl_status" style="margin-bottom:10px">…</div>
+            <div id="sl_connect">
+              <div class="hint" style="margin-bottom:8px">Smart Life → Me → ⚙ → Account and Security → User Code</div>
+              <div class="composer"><input type="text" id="sl_code" placeholder="User Code"><button class="primary" id="sl_go">Connect</button></div>
+            </div>
+            <div id="sl_qr" style="display:none;margin-top:12px">
+              <div style="background:#fff;display:inline-block;border-radius:12px;padding:6px" id="sl_qr_img"></div>
+              <div class="hint" style="margin-top:8px">In Smart Life tap the scan icon (top right of Home), scan, then confirm. It is listed as "Home Assistant": the sign-in Tuya offers for local control.</div>
+            </div>
+          </div>
+          <footer><button id="sl_refresh" style="display:none">Refresh from Smart Life</button></footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== CAMERA ============================== -->
+    <section class="page" data-page="camera">
+      <div class="page-head">Recognises you to greet you and to stop the alarm when you are up. Frames stay in memory, never saved.</div>
+      <div class="grid">
+        <div class="card glass span-7">
+          <header><span class="ico"><svg class="i"><use href="#i-cam"/></svg></span><h2>Live view</h2><span class="sub">green box: recognised</span></header>
+          <div class="body"><div class="cam"><img id="cam_img" alt=""><div class="note" id="cam_note">Live view is off</div></div>
+            <div class="hint" id="cam_size" style="margin-top:10px"></div></div>
+          <footer><button class="primary" id="cam_live">Show live view</button></footer>
+        </div>
+        <div class="span-5" data-group="camera"></div>
+        <div class="span-12" data-group="remote"></div>
+      </div>
+    </section>
+
+    <!-- ============================== ASSISTANT ============================== -->
+    <section class="page" data-page="assistant">
+      <div class="page-head">How Freddy sounds, thinks and listens.</div>
+      <div class="grid">
+        <div class="span-6" data-group="voice"></div>
+        <div class="span-6" data-group="brain"></div>
+        <div class="span-6" data-group="listen"></div>
+      </div>
+    </section>
+
+    <!-- ============================== DAY ============================== -->
+    <section class="page" data-page="day">
+      <div class="page-head">Desk time, weather and calendar for the morning brief.</div>
+      <div class="grid">
+        <div class="card glass span-7">
+          <header><span class="ico"><svg class="i"><use href="#i-desk"/></svg></span><h2>Desk time</h2><span class="sub">last 7 days</span></header>
+          <div class="body">
+            <div class="bigval" id="desk_today">…</div><div class="hint">at the desk today</div>
+            <div class="bars" id="desk_bars"></div>
+          </div>
+        </div>
+        <div class="span-5" data-group="day"></div>
+        <div class="card glass span-12">
+          <header><span class="ico"><svg class="i"><use href="#i-sun"/></svg></span><h2>Weather &amp; calendar</h2><span class="sub" id="cal_note"></span></header>
+          <div class="body">
+            <div class="field"><label>Weather</label><div class="ctl small" id="weather"></div></div>
+            <div class="field"><label>Calendar</label><div class="ctl"><input type="text" id="cal_url" placeholder="Google Calendar: Settings → your calendar → Secret address in iCal format"><button class="primary" id="save_cal">Link</button></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== CONNECTIONS ============================== -->
+    <section class="page" data-page="connections">
+      <div class="page-head">The phone app (synced through Supabase) and ntfy notifications for the watch.</div>
+      <div class="grid">
+        <div class="card glass span-6">
+          <header><span class="ico"><svg class="i"><use href="#i-link"/></svg></span><h2>Freddy phone app</h2></header>
+          <div class="body">
+            <div id="cloud_state" style="margin-bottom:12px">…</div>
+            <div class="hint" style="margin-bottom:8px">To sign in the app: type your email, get a code, then type the same email and code in the app. No email is sent; the code works for 60 minutes.</div>
+            <div class="composer"><input type="email" id="link_email" placeholder="your email"><button class="primary" id="link">Get sign-in code</button></div>
+            <div style="margin-top:10px"><code id="link_code" style="display:none"></code></div>
+          </div>
+        </div>
+        <div class="card glass span-6">
+          <header><span class="ico"><svg class="i"><use href="#i-bell"/></svg></span><h2>ntfy (phone + watch notifications)</h2><span class="sub" id="ntfy_state"></span></header>
+          <div class="body">
+            <ol class="small" style="margin:0;padding-left:18px;line-height:1.8">
+              <li>Install <b>ntfy</b> from the Play Store.</li>
+              <li>Tap +, subscribe to <code id="topic">…</code></li>
+              <li>Messages there reach Freddy; notifications show on your Galaxy Watch.</li>
+              <li>In ntfy settings turn on <i>Insistent max priority</i> so the backup alarm keeps ringing.</li>
+            </ol>
+          </div>
+          <footer><button id="test_phone">Send test message</button></footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== ALL SETTINGS ============================== -->
+    <section class="page" data-page="settings">
+      <div class="settings-tools glass"><svg class="i"><use href="#i-search"/></svg><input type="search" id="set_search" placeholder="Find a setting: snooze, bedtime, voice…" style="border:0;background:transparent;box-shadow:none"><span class="muted small" id="set_count"></span></div>
+      <div class="settings-cols" id="all_settings"></div>
+      <div class="hint" style="margin:4px 4px 0">Every change saves at once, here or on the phone app, and shows up on both.</div>
+    </section>
+  </div>
+</div>
+<div id="toast" class="glass"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DAYS = ["mon","tue","wed","thu","fri","sat","sun"];
+const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Freddy": "1"}, body: JSON.stringify(body || {})}).then(r => r.json());
+let s = null, SCHEMA = [], FIELDS = {};
+const fmt = iso => iso ? new Date(iso).toLocaleString([], {weekday: "short", hour: "2-digit", minute: "2-digit"}) : "—";
+const time = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "—";
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const chip = (el, text, kind) => { el.textContent = text; el.className = "chip" + (kind ? " " + kind : ""); };
+const until = iso => { const m = Math.round((new Date(iso) - Date.now()) / 60000); if (m < 0) return "now";
+  return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${m % 60} min`; };
+const icon = name => `<svg class="i"><use href="#i-${name}"/></svg>`;
+
+// ---- toast ----
+function flash(text, bad) {
+  const t = $("toast"); t.textContent = text; t.className = "glass show" + (bad ? " bad" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "glass", 1800);
+}
+
+// ---- theme: auto (Windows) → light → dark ----
+const THEMES = ["auto", "light", "dark"];
+function applyTheme(pref) {
+  const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.dataset.pref = pref;
+  $("theme_ico").setAttribute("href", pref === "auto" ? "#i-auto" : pref === "light" ? "#i-sun" : "#i-moon");
+  const style = document.documentElement.dataset.style || "glass";
+  $("theme_btn").title = `Look: ${style === "calm" ? "Calm" : "Liquid glass"}, ${pref === "auto" ? "theme follows Windows" : pref}`;
+  document.querySelectorAll('#look_menu [data-pick=theme] button').forEach(b => b.classList.toggle("on", b.dataset.v === pref));
+  document.querySelectorAll('#look_menu [data-pick=style] button').forEach(b => b.classList.toggle("on", b.dataset.v === style));
+}
+$("theme_btn").onclick = e => { e.stopPropagation(); $("look_menu").classList.toggle("show"); $("quiet_menu").classList.remove("show"); };
+$("look_menu").onclick = e => {
+  e.stopPropagation();
+  const b = e.target.closest(".seg button"); if (!b) return;
+  if (b.parentElement.dataset.pick === "theme") { localStorage.setItem("freddy_theme", b.dataset.v); applyTheme(b.dataset.v); }
+  else { localStorage.setItem("freddy_style", b.dataset.v); document.documentElement.dataset.style = b.dataset.v; applyTheme(localStorage.getItem("freddy_theme") || "auto"); }
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(localStorage.getItem("freddy_theme") || "auto"));
+applyTheme(localStorage.getItem("freddy_theme") || "auto");
+
+// ---- pages ----
+const TITLES = {overview: "Overview", alarm: "Alarm", sleep: "Sleep", lights: "Lights", camera: "Camera", assistant: "Assistant",
+                day: "Day & desk", connections: "Connections", settings: "All settings"};
+function route() {
+  const p = (location.hash || "#overview").slice(1);
+  const page = TITLES[p] ? p : "overview";
+  document.querySelectorAll(".page").forEach(el => el.classList.toggle("show", el.dataset.page === page));
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.page === page));
+  $("page_title").textContent = TITLES[page];
+  if (s) camUpdate();
+}
+window.addEventListener("hashchange", route); route();
+
+// ================= settings, drawn from the list Freddy publishes (the phone app draws the same list) =================
+const PAGE_OF = {alarm: "alarm", night: "sleep", camera: "camera", assistant: "assistant", day: "day"};
+// buttons under a group, and the line in its header
+const GROUP_FOOT = {
+  alarm: `<button data-act="test_alarm">${icon("play")}Test (45 s)</button><button data-act="skip" class="skip_btn">${icon("skip")}<span>Skip next</span></button>
+          <button data-act="snooze" class="snooze_btn" style="display:none">Snooze</button><button class="danger" data-act="stop_alarm">Stop ringing</button>
+          <button class="ghost" data-act="rehearse" title="A real alarm in 2 minutes: desk-only stop, phone backup, morning brief">Full rehearsal</button>`,
+  sound: `<button data-act="connect">${icon("speaker")}Connect speaker</button><span class="hint">Freddy switches Bluetooth on to reach it, and back off after.</span>`,
+  night: `<button data-act="sleep" class="sleep_act">Sleep now</button><button data-act="test_night">Test good night</button>`,
+  remote: `<button data-act="rotate" title="Phones with the old secret are disconnected; your phone app picks up the new one by itself">New camera secret</button>`,
+  voice: `<button class="primary" data-act="hear">Hear it</button>`,
+  brain: `<button data-act="hear">Test a greeting</button>`,
+};
+
+function ctlHtml(f) {
+  const k = `data-k="${f.key}"`;
+  switch (f.type) {
+    case "switch": return `<label class="switch"><input type="checkbox" ${k}><span></span></label>`;
+    case "text": return `<input type="text" ${k} placeholder="${esc(f.placeholder || "")}">`;
+    case "time": return `<input type="time" ${k}>`;
+    case "days": return `<div class="days" ${k}>${DAYS.map(d => `<label><input type="checkbox" value="${d}"><span>${d[0].toUpperCase() + d.slice(1)}</span></label>`).join("")}</div>`;
+    case "number": return `<input type="number" class="num" ${k} min="${f.min}" max="${f.max}" step="${f.step}">${f.unit ? `<span class="unit">${esc(f.unit)}</span>` : ""}`;
+    case "range": return `<input type="range" ${k} min="${f.min}" max="${f.max}" step="${f.step}" class="${f.key === "wake_light_temp" ? "temp" : ""}"><output class="val"></output>`;
+    case "pair": return `<input type="number" class="num" ${k} data-i="0" min="${f.min}" max="${f.max}" step="${f.step}"><span class="unit">${esc(f.unit || "")} →</span>
+                         <input type="number" class="num" ${k} data-i="1" min="${f.min}" max="${f.max}" step="${f.step}"><span class="unit">${esc(f.unit || "")}</span>`;
+    case "select": return `<select ${k}>${f.options.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("")}</select>`;
+    case "lights": return `<div class="lightpick" ${k}><span class="small muted">…</span></div>`;
+  }
+  return "";
+}
+function groupHtml(g, onSettingsPage) {
+  const page = PAGE_OF[g.page] || g.page;
+  return `<div class="card glass" data-gid="${g.id}">
+    <header><span class="ico">${icon(g.icon)}</span><h2>${esc(g.title)}</h2>${onSettingsPage ? `<a href="#${page}">Open page →</a>` : `<span class="sub" data-sub="${g.id}"></span>`}</header>
+    <div class="body">${g.fields.map(f => `<div class="field" data-key="${f.key}" data-search="${esc((g.title + " " + f.label + " " + (f.hint || "")).toLowerCase())}">
+      <label>${esc(f.label)}</label><div class="ctl">${ctlHtml(f)}</div>${f.hint ? `<div class="fhint">${esc(f.hint)}</div>` : ""}</div>`).join("")}</div>
+    ${onSettingsPage ? "" : `<footer>${GROUP_FOOT[g.id] || ""}</footer>`}</div>`;
+}
+async function loadSchema() {
+  SCHEMA = (await fetch("/api/settings/schema").then(r => r.json())).groups;
+  FIELDS = Object.fromEntries(SCHEMA.flatMap(g => g.fields.map(f => [f.key, f])));
+  for (const g of SCHEMA) document.querySelectorAll(`[data-group="${g.id}"]`).forEach(el => el.innerHTML = groupHtml(g, false));
+  $("all_settings").innerHTML = SCHEMA.map(g => groupHtml(g, true)).join("");
+  $("set_count").textContent = `${Object.keys(FIELDS).length} settings`;
+}
+
+const rangeLabel = (f, v) => {
+  const x = Number(v) * (f.scale || 1);
+  const txt = f.scale ? Math.round(x) : f.step < 1 ? x.toFixed(String(f.step).split(".")[1].length) : x;
+  return `${txt}${f.unit ? (f.unit.startsWith("%") || f.unit === "×" ? "" : " ") + f.unit.split(" ")[0] : ""}`;
+};
+const paintRange = el => el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min) * 100) + "%");
+function setField(f, v) {
+  document.querySelectorAll(`[data-k="${f.key}"]`).forEach(el => {
+    if (el.contains(document.activeElement) || el === document.activeElement) return;
+    if (f.type === "switch") el.checked = !!v;
+    else if (f.type === "days") el.querySelectorAll("input").forEach(i => i.checked = (v || []).includes(i.value));
+    else if (f.type === "pair") el.value = (v || [])[+el.dataset.i] ?? "";
+    else if (f.type === "range") { el.value = v; paintRange(el); el.nextElementSibling.textContent = rangeLabel(f, v); }
+    else if (f.type === "lights") renderLightPick(el, v || []);
+    else el.value = v ?? "";
+  });
+}
+function readField(f, el) {
+  if (f.type === "switch") return el.checked;
+  if (f.type === "days") return [...el.closest(".days").querySelectorAll("input:checked")].map(i => i.value);
+  if (f.type === "pair") { const box = el.closest(".ctl"); return [...box.querySelectorAll("input")].map(i => Number(i.value)); }
+  if (f.type === "number" || f.type === "range") return Number(el.value);
+  if (f.type === "select") { const o = f.options.find(o => String(o.value) === el.value); return o ? o.value : el.value; }
+  return el.value;
+}
+function applyShowIf() {
+  if (!s) return;
+  for (const f of Object.values(FIELDS)) if (f.show_if) {
+    const ok = Object.entries(f.show_if).every(([k, want]) => s.settings[k] === want);
+    document.querySelectorAll(`.field[data-key="${f.key}"]`).forEach(el => el.classList.toggle("hidden", !ok));
+  }
+}
+async function saveField(key, value, fieldEl) {
+  const r = await post("/api/settings", {[key]: value});
+  if (!r.ok) { flash(r.error || "Not saved", true); refresh(); return; }
+  s.settings[key] = value; setField(FIELDS[key], value); applyShowIf();
+  document.querySelectorAll(`.field[data-key="${key}"]`).forEach(el => { el.classList.remove("saved"); void el.offsetWidth; el.classList.add("saved"); });
+  flash(`Saved · ${FIELDS[key].label}`);
+  if (["voice", "language", "voice_speed"].includes(key)) setTimeout(() => post("/api/test/greet"), 300);
+  refresh();
+}
+document.addEventListener("change", e => {
+  const el = e.target.closest("[data-k], .days input, .lightpick input"); if (!el) return;
+  const holder = e.target.closest("[data-k]"); if (!holder) return;
+  const f = FIELDS[holder.dataset.k]; if (!f) return;
+  if (f.type === "lights") { post("/api/lights/alarm", {mac: e.target.value, on: e.target.checked}).then(() => { flash("Saved · Alarm lights"); refresh(); loadBulbs(false); }); return; }
+  saveField(f.key, readField(f, e.target), holder.closest(".field"));
+});
+document.addEventListener("input", e => {
+  const el = e.target; if (el.type !== "range" || !el.dataset.k) return;
+  paintRange(el); el.nextElementSibling.textContent = rangeLabel(FIELDS[el.dataset.k], el.value);
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.k && e.target.tagName === "INPUT") e.target.blur(); });
+$("set_search").oninput = () => {
+  const q = $("set_search").value.trim().toLowerCase(); let n = 0;
+  $("all_settings").querySelectorAll(".card").forEach(card => {
+    let any = false;
+    card.querySelectorAll(".field").forEach(fl => { const hit = !q || fl.dataset.search.includes(q); fl.style.display = hit ? "" : "none"; if (hit) { any = true; n++; } });
+    card.classList.toggle("hidden", !any);
+  });
+  $("set_count").textContent = q ? `${n} found` : `${Object.keys(FIELDS).length} settings`;
+};
+
+// ---- buttons, wherever they are ----
+const ACTS = {
+  test_alarm: () => post("/api/alarm/test").then(() => flash("Test alarm for 45 seconds")),
+  stop_alarm: () => post("/api/alarm/stop").then(r => flash(r.ok ? "Stopped" : r.desk ? "Desk mode: get up to your desk" : "Not ringing")),
+  snooze: () => post("/api/alarm/snooze").then(r => flash(r.ok ? "Snoozed" : "Not ringing")),
+  skip: () => post("/api/alarm/skip", {on: !s.skip}).then(r => flash(r.ok ? (r.skip ? `Skipping the alarm on ${new Date(r.skip + "T12:00").toLocaleDateString([], {weekday: "long"})}` : "The next alarm rings again") : r.error, !r.ok)),
+  rehearse: () => confirm("A real alarm in 2 minutes: only getting up to your desk stops it, and the phone backup can ring. Go?")
+                  && post("/api/alarm/rehearse", {in_min: 2}).then(r => flash(`Rehearsal at ${time(r.at)}`)),
+  connect: () => { flash("Connecting the speaker…"); return post("/api/speaker/connect").then(r => flash(r.ok ? "Speaker connected" : "Could not reach the speaker", !r.ok)); },
+  sleep: async () => {
+    if (s && s.sleep.active) { await post("/api/wakeup"); flash("Sleep mode off. Good morning!"); }
+    else { const r = await post("/api/sleep"); flash(r.already ? "Already in sleep mode" : "Sleep mode on. Good night!"); }
+  },
+  test_night: () => post("/api/test/goodnight").then(() => flash("Testing good night")),
+  rotate: () => post("/api/remote/rotate").then(() => flash("New camera secret made")),
+  hear: () => post("/api/test/greet").then(() => flash("Listen on the PC")),
+  quiet60: () => post("/api/quiet", {minutes: s.quiet_until ? 0 : 60}).then(r => flash(r.until ? `Quiet until ${time(r.until)}` : "Do not disturb off")),
+};
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b || !ACTS[b.dataset.act]) return;
+  b.disabled = true; try { await ACTS[b.dataset.act](); } finally { b.disabled = false; refresh(); }
+});
+$("sleep_btn").onclick = async () => { $("sleep_btn").disabled = true; try { await ACTS.sleep(); } finally { $("sleep_btn").disabled = false; refresh(); } };
+$("quiet_btn").onclick = e => { e.stopPropagation(); $("quiet_menu").classList.toggle("show"); $("look_menu").classList.remove("show"); };
+document.addEventListener("click", e => { if (!e.target.closest(".menu-wrap")) { $("quiet_menu").classList.remove("show"); $("look_menu").classList.remove("show"); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("quiet_menu").classList.remove("show"); $("look_menu").classList.remove("show"); } });
+window.addEventListener("hashchange", () => $("quiet_menu").classList.remove("show"));
+$("quiet_menu").onclick = async e => {
+  const b = e.target.closest("[data-quiet]"); if (!b) return; $("quiet_menu").classList.remove("show");
+  const r = await post("/api/quiet", {minutes: +b.dataset.quiet});
+  flash(r.until ? `Quiet until ${time(r.until)}. The alarm still rings.` : "Do not disturb off"); refresh();
+};
+
+// ================= lights =================
+let bulbs = [], bulbNames = {};
+const PRESETS = [["Warm", {temp: 2700}], ["Neutral", {temp: 4000}], ["Daylight", {temp: 6500}],
+                 ["Red", {color: "#ff2010"}], ["Orange", {color: "#ff7a00"}], ["Green", {color: "#10d040"}],
+                 ["Blue", {color: "#1050ff"}], ["Purple", {color: "#9020ff"}], ["Pink", {color: "#ff3090"}]];
+const kelvinColor = k => { const t = (k - 2200) / 4300; const mix = (a, b) => Math.round(a + (b - a) * t);
+  return `rgb(${mix(255, 210)},${mix(180, 225)},${mix(107, 255)})`; };
+const bulbName = b => bulbNames[b.mac] || b.label || (b.alarm ? "Alarm light" : "Light") + ` (${b.ip || b.mac})`;
+const bulbSwatch = b => !b.ok || !b.on ? "transparent" : b.color || kelvinColor(b.temp || 2700);
+function bulbHtml(b) {
+  const name = bulbName(b);
+  const alarmBox = `<label class="small muted" style="display:flex;gap:5px;align-items:center" title="Rises with the alarm (wake light)"><input type="checkbox" class="b_alarm" ${b.alarm ? "checked" : ""}> alarm</label>`;
+  const kind = `<span class="chip plain">${esc(b.kind || "")}</span>`;
+  if (!b.ok) return `<div class="bulb" data-mac="${b.mac}"><div class="head"><span class="swatch"></span><b style="flex:1">${esc(name)}</b>${kind}${alarmBox}</div><div class="warn small">Not answering. Switched off at the wall?</div></div>`;
+  const white = !b.color, sw = white ? kelvinColor(b.temp || 2700) : b.color;
+  return `<div class="bulb" data-mac="${b.mac}">
+    <div class="head"><span class="swatch" style="background:${sw};color:${sw}"></span>
+      <input class="name" value="${esc(name)}" title="Click to rename">${kind}${alarmBox}
+      <label class="switch"><input type="checkbox" class="b_on" ${b.on ? "checked" : ""}><span></span></label></div>
+    <div class="row"><span class="lbl">Brightness</span><input type="range" class="b_dim" min="10" max="100" value="${b.dimming || 100}" style="--p:${((b.dimming || 100) - 10) / .9}%"><span class="val b_dim_v">${b.dimming || 100}%</span></div>
+    <div class="row"><span class="lbl">White</span><input type="range" class="b_temp temp" min="2200" max="6500" step="100" value="${b.temp || 2700}"><span class="val b_temp_v">${white ? (b.temp || 2700) + "K" : "—"}</span></div>
+    <div class="row colour"><span class="lbl">Colour</span><input type="color" class="b_color" value="${b.color || "#ff7a00"}"><div class="presets">${PRESETS.map((p, i) => `<button data-p="${i}">${p[0]}</button>`).join("")}</div></div>
+  </div>`;
+}
+function renderQuickLights() {
+  $("ov_lights").innerHTML = bulbs.length ? bulbs.map(b => `<div class="qlight" data-mac="${b.mac}">
+      <span class="swatch" style="background:${bulbSwatch(b)};color:${bulbSwatch(b)}"></span><span class="t">${esc(bulbName(b))}</span>
+      ${b.ok ? `<span class="muted small">${b.on ? (b.dimming || 100) + "%" : "off"}</span><label class="switch"><input type="checkbox" class="q_on" ${b.on ? "checked" : ""}><span></span></label>`
+             : `<span class="warn small">not answering</span>`}</div>`).join("")
+    : `<div class="empty">No lights yet. <a href="#lights" style="color:var(--accent)">Find them →</a></div>`;
+}
+function renderLightPick(el, macs) {
+  if (el.contains(document.activeElement)) return;
+  const L = [...bulbs.map(b => ({mac: b.mac, name: bulbName(b), ok: b.ok})),
+             ...macs.filter(m => !bulbs.some(b => b.mac === m)).map(m => ({mac: m, name: m, ok: false}))];
+  el.innerHTML = L.length ? L.map(l => `<label><input type="checkbox" value="${l.mac}" ${macs.includes(l.mac) ? "checked" : ""} style="display:none">${esc(l.name)}${l.ok ? "" : ' <span class="warn small">(not answering)</span>'}</label>`).join("")
+    : `<span class="small muted">No lights yet: search on the <a href="#lights" style="color:var(--accent)">Lights page</a></span>`;
+}
+async function loadBulbs(search) {
+  $("bulbs_note").textContent = search ? "searching…" : "";
+  const r = await post("/api/lights/all", {search: !!search});
+  bulbs = r.lights; bulbNames = r.names || {};
+  $("bulbs").innerHTML = bulbs.length ? bulbs.map(bulbHtml).join("") : `<div class="empty">No lights found yet. Search the Wi-Fi.</div>`;
+  $("bulbs").querySelectorAll(".b_temp").forEach(paintRange);
+  $("bulbs_note").textContent = `${bulbs.length} light${bulbs.length === 1 ? "" : "s"}`;
+  renderQuickLights();
+  if (s && FIELDS.alarm_lights) setField(FIELDS.alarm_lights, s.settings.alarm_lights);
+  const signedIn = /signed in/.test(r.smartlife || "");
+  $("sl_status").innerHTML = `<span class="chip ${signedIn ? "good" : ""}">${esc(r.smartlife || "not connected")}</span>`;
+  $("sl_connect").style.display = signedIn ? "none" : ""; $("sl_refresh").style.display = signedIn ? "" : "none";
+}
+let slTimer = null;
+$("sl_refresh").onclick = async () => {
+  $("sl_status").textContent = "reading your Smart Life devices…";
+  const r = await post("/api/smartlife/refresh");
+  $("sl_status").textContent = r.ok ? r.status : r.error; loadBulbs(false);
+};
+$("sl_go").onclick = async () => {
+  $("sl_status").textContent = "asking Smart Life…";
+  const r = await post("/api/smartlife/start", {user_code: $("sl_code").value});
+  if (!r.ok) { $("sl_status").textContent = r.error; return; }
+  $("sl_qr_img").innerHTML = r.svg; $("sl_qr").style.display = ""; $("sl_status").textContent = "waiting for you to scan…";
+  clearInterval(slTimer);
+  slTimer = setInterval(async () => {
+    const p = await post("/api/smartlife/poll");
+    if (p.state === "waiting") return;
+    clearInterval(slTimer); $("sl_qr").style.display = "none"; $("sl_status").textContent = p.status;
+    if (p.state === "done") loadBulbs(false);
+  }, 2500);
+};
+const sendTimers = {};
+function sendBulb(mac, body, now) {             // sliders send at most every 200 ms while dragging
+  clearTimeout(sendTimers[mac]);
+  const go = () => post("/api/lights/control", {mac, ...body}).then(r => { if (!r.ok) $("bulbs_note").textContent = r.error; });
+  if (now) go(); else sendTimers[mac] = setTimeout(go, 200);
+  const b = bulbs.find(x => x.mac === mac);
+  if (b) { if (body.on !== undefined) b.on = body.on; else b.on = true;
+    if (body.dimming) b.dimming = body.dimming; if (body.temp) { b.temp = body.temp; b.color = null; } if (body.color) b.color = body.color;
+    renderQuickLights(); }
+}
+$("bulbs").addEventListener("input", e => {
+  const el = e.target, box = el.closest(".bulb"); if (!box) return; const mac = box.dataset.mac;
+  const sw = box.querySelector(".swatch"), paint = c => { sw.style.background = c; sw.style.color = c; };
+  if (el.type === "range") paintRange(el);
+  if (el.classList.contains("b_dim")) { box.querySelector(".b_dim_v").textContent = el.value + "%"; box.querySelector(".b_on").checked = true; sendBulb(mac, {dimming: +el.value}); }
+  if (el.classList.contains("b_temp")) { box.querySelector(".b_temp_v").textContent = el.value + "K"; paint(kelvinColor(+el.value)); box.querySelector(".b_on").checked = true; sendBulb(mac, {temp: +el.value}); }
+  if (el.classList.contains("b_color")) { box.querySelector(".b_temp_v").textContent = "—"; paint(el.value); box.querySelector(".b_on").checked = true; sendBulb(mac, {color: el.value}); }
+});
+$("bulbs").addEventListener("change", e => {
+  const el = e.target, box = el.closest(".bulb"); if (!box) return; const mac = box.dataset.mac;
+  if (el.classList.contains("b_on")) sendBulb(mac, {on: el.checked}, true);
+  if (el.classList.contains("name")) post("/api/lights/name", {mac, name: el.value}).then(() => { bulbNames[mac] = el.value; renderQuickLights(); });
+  if (el.classList.contains("b_alarm")) post("/api/lights/alarm", {mac, on: el.checked}).then(refresh);
+});
+$("bulbs").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-p]"); if (!btn) return; const box = btn.closest(".bulb"), p = PRESETS[+btn.dataset.p][1];
+  sendBulb(box.dataset.mac, p, true);
+  box.querySelector(".b_on").checked = true;
+  const sw = box.querySelector(".swatch"), c = p.temp ? kelvinColor(p.temp) : p.color; sw.style.background = c; sw.style.color = c;
+  if (p.temp) { box.querySelector(".b_temp").value = p.temp; box.querySelector(".b_temp_v").textContent = p.temp + "K"; }
+  else { box.querySelector(".b_color").value = p.color; box.querySelector(".b_temp_v").textContent = "—"; }
+});
+$("ov_lights").addEventListener("change", e => {
+  if (!e.target.classList.contains("q_on")) return;
+  sendBulb(e.target.closest(".qlight").dataset.mac, {on: e.target.checked}, true);
+  setTimeout(() => loadBulbs(false), 1500);
+});
+const allLights = on => { bulbs.filter(b => b.ok).forEach(b => sendBulb(b.mac, {on}, true)); setTimeout(() => loadBulbs(false), 1500); };
+$("bulbs_all_on").onclick = () => allLights(true);
+$("bulbs_all_off").onclick = () => allLights(false);
+$("bulbs_search").onclick = () => loadBulbs(true);
+
+// ================= state =================
+async function refresh() {
+  s = await fetch("/api/state").then(r => r.json());
+  $("title").textContent = s.name;
+  $("clock").textContent = new Date(s.now).toLocaleString([], {weekday: "short", hour: "2-digit", minute: "2-digit"});
+  const p = s.presence, a = s.alarm, sl = s.sleep;
+  const here = p.present ? `${s.user} is here` : !p.enrolled ? "Face not enrolled" : "Away";
+  chip($("presence_chip"), here, p.present ? "good" : "");
+  chip($("alarm_chip"), a.state === "ringing" ? "Alarm ringing" : a.enabled && a.next ? `Alarm ${time(a.next)}` : s.skip ? "Alarm skipped" : "Alarm off",
+       a.state === "ringing" ? "bad" : a.enabled && a.next ? "accent" : "");
+  $("quiet_chip").style.display = s.quiet_until ? "" : "none";
+  $("quiet_chip").textContent = s.quiet_until ? `Quiet until ${time(s.quiet_until)}` : "";
+  $("quiet_btn").classList.toggle("on", !!s.quiet_until);
+  $("quiet_off").style.display = s.quiet_until ? "" : "none";
+
+  // settings, wherever they are drawn (not the one being edited)
+  for (const f of Object.values(FIELDS)) setField(f, s.settings[f.key]);
+  applyShowIf();
+
+  $("ov_presence").textContent = here;
+  $("ov_presence_s").textContent = p.present ? (p.quiet ? "night quiet mode" : "at the desk") : `last seen ${fmt(p.last_seen)}`;
+  $("ov_alarm").textContent = a.enabled && a.next ? time(a.next) : "Off";
+  $("ov_alarm_s").textContent = a.state === "ringing" ? "ringing now" : a.enabled && a.next ? `${new Date(a.next).toLocaleDateString([], {weekday: "long"})} · ${until(a.next)}${s.skip ? " · one skipped" : ""}` : "no alarm set";
+  const sp = a.speaker;
+  $("ov_speaker").textContent = sp.found ? sp.name.replace(/^Speakers \(|\)$/g, "") : "No speaker";
+  $("ov_speaker_s").innerHTML = sp.connected ? `<span class="good">connected</span>` : `<span class="warn">${esc(sp.state)}</span> · laptop speakers as fallback`;
+  $("ov_weather").textContent = s.extras.weather ? s.extras.weather.split(",").slice(0, 2).join(",") : "…";
+  $("ov_weather_s").textContent = s.extras.place || "";
+
+  // quick actions and group headers
+  $("qa_sleep").classList.toggle("on", sl.active);
+  $("qa_sleep").querySelector("span").innerHTML = sl.active ? `I'm up<small>sleep mode since ${time(sl.since)}</small>` : `Sleep now<small>bedtime ${esc(s.bedtime)}</small>`;
+  $("qa_skip").classList.toggle("on", !!s.skip);
+  $("qa_skip").querySelector("span").innerHTML = s.skip ? `Alarm skipped<small>${new Date(s.skip + "T12:00").toLocaleDateString([], {weekday: "long"})} · tap to undo</small>` : `Skip next alarm<small>just the next one</small>`;
+  $("qa_quiet").classList.toggle("on", !!s.quiet_until);
+  $("qa_quiet").querySelector("span").innerHTML = s.quiet_until ? `Quiet until ${time(s.quiet_until)}<small>tap to end</small>` : `Quiet for 1 hour<small>alarm still rings</small>`;
+  document.querySelectorAll(".skip_btn span").forEach(el => el.textContent = s.skip ? "Undo skip" : "Skip next");
+  document.querySelectorAll(".snooze_btn").forEach(el => el.style.display = a.state === "ringing" ? "" : "none");
+  document.querySelectorAll(".sleep_act").forEach(el => el.textContent = sl.active ? "I'm up" : "Sleep now");
+  $("sl_btn").textContent = sl.active ? "I'm up" : "Sleep now";
+  const sub = (id, html) => document.querySelectorAll(`[data-sub="${id}"]`).forEach(el => el.innerHTML = html);
+  sub("alarm", a.enabled ? (s.skip ? `<span class="chip warn">skipping ${new Date(s.skip + "T12:00").toLocaleDateString([], {weekday: "short"})}</span> ` : "") + `Next: ${fmt(a.next)}` : "Alarm off");
+  sub("sound", sp.found ? `<span class="chip ${sp.connected ? "good" : "warn"}">${esc(sp.state)}</span>` : `<span class="chip warn">${esc(sp.state)}</span>`);
+  sub("night", sl.active ? `<span class="chip accent">on since ${time(sl.since)}</span>` : "off");
+  sub("camera", `<span class="chip ${p.status === "watching" ? "good" : "warn"}">${esc(p.status)}${p.quiet ? " · night" : ""}</span>`);
+  const rw = s.remote.watching;
+  sub("remote", (rw.length ? rw.map(w => `<span class="chip accent">${w.via === "wifi" ? "phone on Wi-Fi" : "phone via Supabase"}</span>`).join(" ") + " " : "")
+              + esc(s.remote.camera ? (s.remote.lan.length ? s.remote.status : "no Wi-Fi address") : "off"));
+  const l = s.listen;
+  sub("listen", `<span class="chip ${l.on && l.status === "listening" ? "good" : ""}">${esc(l.on ? l.status : "off")}</span>`);
+  sub("voice", esc(`${s.voice.voice} · ${s.voice.language}`) + (s.greeting_ready ? " · greeting ready" : ""));
+  sub("brain", esc(s.brain.model));
+
+  $("sleep_btn").classList.toggle("on", sl.active);
+  $("sleep_btn").querySelector("span").textContent = sl.active ? "I'm up" : "Sleep";
+  $("sleep_btn").title = sl.active ? `Sleep mode since ${time(sl.since)}. Tap when you are up.` : "Sleep mode now";
+  $("ov_sleepmode").innerHTML = sl.active ? `<b>On</b> <span class="muted small">since ${time(sl.since)}</span>` : `<span class="muted small">off · starts at bedtime ${esc(s.bedtime)}</span>`;
+  $("sl_state").innerHTML = sl.active ? `<span class="chip accent">on since ${time(sl.since)}</span>` : `<span class="muted">off · starts at ${esc(s.bedtime)}</span>`;
+  camUpdate();
+  renderExtras();
+  $("foot_brain").textContent = `brain: ${s.brain.brain === "claude" ? "Claude " + s.brain.claude_model : "Ollama"}`;
+  $("ov_rem_count").textContent = s.reminders.length ? `${s.reminders.length} pending` : "";
+  $("reminders").innerHTML = s.reminders.length ? s.reminders.map(r => `<li><span class="t">${esc(r.text)}</span><span class="m">${fmt(r.due_at)}</span><button class="ghost sm" data-id="${r.id}" title="Cancel">✕</button></li>`).join("") : `<li class="empty">No reminders. Try "remind me at 6 to stretch".</li>`;
+  $("events").innerHTML = s.events.length ? s.events.slice(0, 12).map(e => `<li><span class="kind">${esc(e.kind)}</span><span class="t">${esc(e.detail)}</span><span class="m">${fmt(e.at)}</span></li>`).join("") : `<li class="empty">Nothing yet</li>`;
+  $("topic").textContent = s.ntfy.topic;
+  chip($("ntfy_state"), s.ntfy.connected ? "listening" : "not connected", s.ntfy.connected ? "good" : "warn");
+  const c = s.cloud;
+  $("cloud_state").innerHTML = !c.has_key ? `<span class="chip warn">Sync off</span> <span class="hint">Put the Supabase secret key in data\\supabase.key.</span>`
+    : `<span class="chip ${c.connected ? "good" : "bad"}">${c.connected ? "Synced with Supabase" : "Supabase not reachable"}</span> `
+      + `<span class="chip ${c.live ? "good" : "warn"}" title="Realtime websocket: the PC hears the phone within a second">${c.live ? "live link" : "polling every 5 s"}</span> `
+      + `<div class="hint" style="margin-top:8px">${c.error && !c.connected ? esc(c.error) + " · " : ""}${c.phone_seen ? `phone last checked in ${fmt(c.phone_seen)}${c.phone_active ? " (it rings reminders now)" : ""}` : "phone app not signed in yet"}</div>`;
+}
+function renderExtras() {
+  const c = s.alarm_check;
+  $("chk_min").textContent = s.check_min;
+  if (c) {
+    $("checks").innerHTML = c.items.map(i => `<li><span class="${i.ok ? "ok" : "no"}">${i.ok ? "✓" : "✗"}</span><b style="min-width:90px">${esc(i.name)}</b><span class="t muted small">${esc(i.detail)}</span></li>`).join("");
+    $("chk_at").textContent = "Last run " + fmt(c.at);
+    const bad = c.items.filter(i => !i.ok).length;
+    $("ov_check").innerHTML = `<span class="chip ${bad ? "warn" : "good"}">${bad ? bad + " to look at" : "all set"}</span><span class="muted small">${fmt(c.at)}</span>`;
+  } else $("ov_check").innerHTML = `<span class="muted small">runs ${s.check_min} min before bedtime</span>`;
+  $("ov_bedtime").textContent = s.bedtime;
+  const d = s.desk, days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], max = Math.max(60, ...d.week);
+  const hm = m => `${Math.floor(m / 60)} h ${m % 60} min`;
+  $("desk_today").textContent = hm(d.today_min); $("ov_desk").textContent = hm(d.today_min);
+  $("desk_bars").innerHTML = d.week.map((m, i) => { const day = new Date(Date.now() - (6 - i) * 864e5).getDay();
+    return `<div style="height:${Math.round(m / max * 100)}%" title="${hm(m)}"><span>${days[day]}</span></div>`; }).join("");
+  $("sleep_week").textContent = s.extras.sleep_week || "No watch data this week.";
+  $("sleep_last").textContent = s.extras.sleep_last || "No watch data for last night yet.";
+  $("ov_sleep").textContent = s.extras.sleep_week || "no watch data this week";
+  $("weather").textContent = s.extras.weather ? `${s.extras.place ? s.extras.place + ": " : ""}${s.extras.weather}` : (s.extras.weather_city ? "" : "finding your location…");
+  $("cal_note").innerHTML = s.extras.calendar ? `<span class="chip good">calendar linked</span>` : "";
+  const fr = s.face_frac;
+  $("cam_size").textContent = fr ? `Your face: ${Math.round(fr * 100)}% of the picture (counts as at the desk from ${Math.round(s.desk_face_min * 100)}%)` : "";
+  const heard = s.listen.last;
+  document.querySelectorAll('[data-gid="listen"] .body').forEach(b => {
+    let el = b.querySelector(".heard"); if (!el) { el = document.createElement("div"); el.className = "small heard"; el.style.marginTop = "8px"; b.appendChild(el); }
+    el.textContent = heard ? `Last heard: "${heard}"` : "";
+  });
+}
+$("link").onclick = async () => {
+  const el = $("link_code"); el.style.display = ""; el.textContent = "…";
+  const r = await post("/api/cloud/link", {email: $("link_email").value});
+  el.textContent = r.ok ? `Code: ${r.code}  (for ${r.email})` : (r.error || "failed");
+};
+$("reminders").onclick = e => { const id = e.target.closest("button")?.dataset.id; if (id) post("/api/reminders/cancel", {id}).then(refresh); };
+$("run_check").onclick = async () => { $("run_check").disabled = true; $("checks").innerHTML = '<li class="empty">Checking… (about a minute)</li>';
+  await post("/api/alarm/check", {notify: false}); $("run_check").disabled = false; refresh(); };
+$("save_cal").onclick = async () => {
+  if (!$("cal_url").value.trim()) return;
+  const r = await post("/api/calendar", {url: $("cal_url").value});
+  $("cal_note").textContent = r.error || ("Today: " + (r.today || "")); $("cal_url").value = ""; flash("Calendar linked"); refresh(); };
+
+// ---- camera: streams only while the Camera page is open and the tab is visible ----
+let camOn = localStorage.getItem("freddy_cam") !== "off";
+function camUpdate() {
+  const st = s ? s.presence.status : "";
+  const onPage = $("cam_img").closest(".page").classList.contains("show");
+  const live = camOn && onPage && !document.hidden && st === "watching";
+  const img = $("cam_img");
+  if (live && !img.getAttribute("src")) img.src = "/camera.mjpg?" + Date.now();
+  if (!live && img.getAttribute("src")) img.removeAttribute("src");
+  $("cam_note").style.display = live ? "none" : "flex";
+  $("cam_note").textContent = !camOn ? "Live view is off" : st && st !== "watching" ? `Camera: ${st}` : "Starting…";
+  $("cam_live").textContent = camOn ? "Hide live view" : "Show live view";
+}
+$("cam_live").onclick = () => { camOn = !camOn; localStorage.setItem("freddy_cam", camOn ? "on" : "off"); camUpdate(); };
+document.addEventListener("visibilitychange", camUpdate);
+$("test_phone").onclick = () => post("/api/test/phone").then(r => chip($("ntfy_state"), r.ok ? "sent" : "send failed", r.ok ? "good" : "bad"));
+$("send").onclick = async () => {
+  const text = $("msg").value.trim(); if (!text) return;
+  $("reply").textContent = "…";
+  const r = await post("/api/remind", {text});
+  $("reply").textContent = r.text || r.error; $("msg").value = ""; refresh();
+};
+$("say_btn").onclick = async () => {
+  const text = $("msg").value.trim(); if (!text) { flash("Type what Freddy should say", true); return; }
+  await post("/api/say", {text}); $("msg").value = ""; flash("Saying it on the PC");
+};
+$("msg").onkeydown = e => { if (e.key === "Enter") $("send").click(); };
+
+(async () => { await loadSchema(); await refresh(); loadBulbs(false); })();
+setInterval(() => { if (!document.hidden) refresh(); }, 4000);
+setInterval(() => { if (!document.hidden) loadBulbs(false); }, 30000);
+</script>
+</body>
+</html>
